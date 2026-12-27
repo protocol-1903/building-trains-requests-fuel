@@ -1,12 +1,12 @@
 {
   "name": "building-trains-requests-fuel",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "title": "Building Trains Requests Fuel",
   "description": "Placing a train requests it to be filled with fuel. Trains that request fuel will wait to automatically move until the requests are filled.",
   "author": "protocol_1903",
   "homepage": "https://discord.gg/K3fXMGVc4z",
   "factorio_version": "2.1",
   "dependencies": [
-    "base"
+    "base >= 2.1.20"
   ]
 }

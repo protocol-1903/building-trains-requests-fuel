@@ -5,12 +5,18 @@
 -- See LICENSE for complete terms.
 -- ============================================================================
 
-local function handle(entity, player)
-
+---@param event EventData.on_built_entity|EventData.script_raised_built
+local function handle(event)
+  if not event.player_index then return end
+  local entity = event.entity
+  local player = game.get_player(event.player_index)
   local item = prototypes.item[player.mod_settings["btrf-item"].value]
+  local prototype = entity.ghost_prototype ---@cast prototype LuaEntityPrototype
+  ---@cast prototype.burner_prototype LuaBurnerPrototype
 
   -- end if it dont run on fuel
-  if entity.ghost_prototype.void_energy_source_prototype then return end
+  if prototype.void_energy_source_prototype then return end
+  ---@cast prototype.burner_prototype LuaBurnerPrototype
 
   if entity.insert_plan and not player.mod_settings["btrf-override-blueprint-fuel"].value then return end
 
@@ -20,23 +26,28 @@ local function handle(entity, player)
   -- make sure the item exists
   if not item then
     player.create_local_flying_text {
-      text = { "btrf-message.error-no-item", { player.mod_settings["btrf-item"].value } },
+      text = { "btrf-message.error-no-item", { player.mod_settings["btrf-item"].value --[[@as string]] } },
       create_at_cursor = true,
     }
     return
   end
 
   -- make sure the fuel category is allowed for that entity
-  if (entity.ghost_prototype.burner_prototype and not entity.ghost_prototype.burner_prototype.fuel_categories[item.fuel_category]) then
-    player.create_local_flying_text {
-      text = { "btrf-message.error-invalid-fuel" },
-      create_at_cursor = true,
-    }
-    return
+  for _, category in pairs(item.fuel_categories or {}) do
+    if prototype.burner_prototype.fuel_categories[category] then
+      goto continue
+    end
   end
+  player.create_local_flying_text {
+    text = { "btrf-message.error-invalid-fuel" },
+    create_at_cursor = true,
+  }
+  goto done
+
+  ::continue::
 
   -- calculate maximum possible stacks
-  local max_stacks = entity.ghost_prototype.burner_prototype.fuel_inventory_size
+  local max_stacks = prototype.burner_prototype.fuel_inventory_size
   local stacks = player.mod_settings["btrf-stacks"].value
 
   local actual_stacks = max_stacks >= stacks and stacks or max_stacks
@@ -55,8 +66,9 @@ local function handle(entity, player)
     id = { name = item.name },
     items = { in_inventory = inventories },
   } }
+
+  ::done::
 end
 
-script.on_event(defines.events.on_built_entity, function(event)
-  handle(event.entity, game.players[event.player_index])
-end, { { filter = "ghost_type", type = "locomotive" } })
+script.on_event(defines.events.on_built_entity, handle, { { filter = "ghost_type", type = "locomotive" } })
+script.on_event(defines.events.script_raised_built, handle, { { filter = "ghost_type", type = "locomotive" } })
